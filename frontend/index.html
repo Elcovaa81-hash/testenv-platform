@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Трекер задач — тестовая среда</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Трекер задач</h1>
+    <div id="env-badge" class="badge" title="Тестовая среда, обслуживающая запрос">среда: …</div>
+  </header>
+
+  <main>
+    <section id="auth-box" class="card">
+      <h2>Вход в систему</h2>
+      <div class="row">
+        <input id="username" placeholder="Имя пользователя" autocomplete="username">
+        <input id="password" type="password" placeholder="Пароль" autocomplete="current-password">
+      </div>
+      <div class="row">
+        <button id="btn-login">Войти</button>
+        <button id="btn-register" class="secondary">Зарегистрироваться</button>
+      </div>
+      <p class="hint">Тестовые данные: <code>demo / demo12345</code> или <code>tester / tester12345</code></p>
+      <p id="auth-msg" class="msg"></p>
+    </section>
+
+    <section id="app-box" class="card hidden">
+      <div class="toolbar">
+        <h2>Мои задачи</h2>
+        <div><span id="whoami"></span> <button id="btn-logout" class="secondary">Выйти</button></div>
+      </div>
+
+      <form id="task-form" class="row" autocomplete="off">
+        <input id="t-title" placeholder="Название задачи" required maxlength="120">
+        <input id="t-desc" placeholder="Описание" maxlength="2000">
+        <select id="t-status">
+          <option value="todo">К выполнению</option>
+          <option value="in_progress">В работе</option>
+          <option value="done">Готово</option>
+        </select>
+        <input id="t-id" type="hidden">
+        <button type="submit" id="btn-save">Добавить</button>
+        <button type="button" id="btn-cancel" class="secondary hidden">Отмена</button>
+      </form>
+
+      <table>
+        <thead><tr><th>#</th><th>Название</th><th>Описание</th><th>Статус</th><th></th></tr></thead>
+        <tbody id="tasks"></tbody>
+      </table>
+      <p id="app-msg" class="msg"></p>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

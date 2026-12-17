@@ -1,0 +1,72 @@
+# Общая инфраструктура кластера: обратный прокси Traefik и локальный реестр образов.
+# Разворачивается один раз:  docker stack deploy -c deploy/stack.infra.yml infra
+services:
+  traefik:
+    image: traefik:v3.6   # v3.6.1+ нужен для Docker Engine 29 (иначе "client version 1.24 is too old")
+    command:
+      - --providers.swarm=true
+      - --providers.swarm.endpoint=unix:///var/run/docker.sock
+      - --providers.swarm.exposedByDefault=false
+      - --providers.swarm.network=proxy
+      - --entrypoints.web.address=:80
+      - --api.dashboard=true
+      - --api.insecure=true
+      - --ping=true
+      - --accesslog=true
+      - --log.level=INFO
+    ports:
+      - target: 80
+        published: 80
+        protocol: tcp
+        mode: host
+      # Панель мониторинга Traefik. Только для демонстрации: на сервере порт 8080 закрыть файрволом.
+      - target: 8080
+        published: 8080
+        protocol: tcp
+        mode: host
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - proxy
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager   # Swarm API доступен только на manager-узлах
+      restart_policy:
+        condition: any
+      resources:
+        limits:
+          memory: 128M
+
+  registry:
+    image: registry:2
+    ports:
+      - target: 5000
+        published: 5001   # не 5000: на macOS порт 5000 занят AirPlay
+        protocol: tcp
+    volumes:
+      - registry_data:/var/lib/registry
+    networks:
+      - proxy
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+      resources:
+        limits:
+          memory: 128M
+
+networks:
+  proxy:
+    name: proxy          # фиксированное имя: на сеть ссылаются все стеки тестовых сред
+    driver: overlay
+    attachable: true
+
+volumes:
+  registry_data:

@@ -1,0 +1,132 @@
+# Шаблон тестового окружения. Один запуск = один изолированный стек
+# (отдельные сервисы, внутренняя сеть, база данных, секреты и домен).
+#
+# Обязательные переменные окружения (задаются scripts/env-create.sh):
+#   ENV_NAME        имя окружения, например pr-12 или main
+#   IMAGE_REGISTRY  префикс реестра образов, например ghcr.io/user/repo
+#   IMAGE_TAG       тег образов (обычно sha-<коммит>)
+#   BASE_DOMAIN     базовый домен: окружение доступно по http://<ENV_NAME>.<BASE_DOMAIN>
+#   SECRETS_PATH    каталог с файлами db_password и jwt_secret
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+      resources:
+        limits:
+          memory: 384M
+
+  backend:
+    image: ${IMAGE_REGISTRY:?}/backend:${IMAGE_TAG:?}
+    environment:
+      ENV_NAME: ${ENV_NAME:?}
+      APP_VERSION: ${IMAGE_TAG:?}
+      SEED_DATA: ${SEED_DATA:-true}
+      DB_HOST: db
+      DB_NAME: app
+      DB_USER: app
+      DB_PASSWORD_FILE: /run/secrets/db_password
+      JWT_SECRET_FILE: /run/secrets/jwt_secret
+    secrets:
+      - db_password
+      - jwt_secret
+    networks:
+      - internal
+    deploy:
+      replicas: 2
+      update_config:
+        parallelism: 1
+        delay: 5s
+        order: start-first
+        failure_action: rollback
+      rollback_config:
+        parallelism: 1
+        order: stop-first
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 5
+      resources:
+        limits:
+          memory: 256M
+
+  frontend:
+    image: ${IMAGE_REGISTRY:?}/frontend:${IMAGE_TAG:?}
+    networks:
+      - internal
+      - proxy
+    deploy:
+      replicas: 1
+      update_config:
+        order: start-first
+        failure_action: rollback
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+      resources:
+        limits:
+          memory: 64M
+      labels:
+        - traefik.enable=true
+        - traefik.docker.network=proxy
+        - traefik.http.routers.${ENV_NAME:?}-web.rule=Host(`${ENV_NAME}.${BASE_DOMAIN:?}`)
+        - traefik.http.routers.${ENV_NAME}-web.entrypoints=web
+        - traefik.http.routers.${ENV_NAME}-web.service=${ENV_NAME}-web
+        - traefik.http.services.${ENV_NAME}-web.loadbalancer.server.port=80
+
+  adminer:
+    image: adminer:4
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+    networks:
+      - internal
+      - proxy
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+      resources:
+        limits:
+          memory: 128M
+      labels:
+        - traefik.enable=true
+        - traefik.docker.network=proxy
+        - traefik.http.routers.${ENV_NAME}-db.rule=Host(`db-${ENV_NAME}.${BASE_DOMAIN}`)
+        - traefik.http.routers.${ENV_NAME}-db.entrypoints=web
+        - traefik.http.routers.${ENV_NAME}-db.service=${ENV_NAME}-db
+        - traefik.http.services.${ENV_NAME}-db.loadbalancer.server.port=8080
+
+networks:
+  internal:          # приватная сеть окружения: backend <-> db, frontend -> backend
+    driver: overlay
+  proxy:
+    external: true   # общая сеть с Traefik (создаётся стеком infra)
+
+secrets:
+  db_password:
+    file: ${SECRETS_PATH:?}/db_password
+  jwt_secret:
+    file: ${SECRETS_PATH:?}/jwt_secret
+
+volumes:
+  db_data:

@@ -1,0 +1,31 @@
+:root { --accent:#1f6feb; --bg:#f4f6fa; --card:#fff; --text:#1c2333; --muted:#6b7280; --border:#dde2ec; }
+* { box-sizing: border-box; }
+body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background:var(--bg); color:var(--text); }
+header { display:flex; justify-content:space-between; align-items:center; padding:14px 28px; background:#101828; color:#fff; }
+header h1 { margin:0; font-size:20px; }
+.badge { background:#163e2b; color:#7ee2a8; border:1px solid #2f7a54; padding:4px 12px; border-radius:999px; font-size:13px; font-family: ui-monospace, Consolas, monospace; }
+main { max-width:960px; margin:24px auto; padding:0 16px; }
+.card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:20px; margin-bottom:20px; }
+.card h2 { margin-top:0; font-size:18px; }
+.row { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+input, select { padding:9px 11px; border:1px solid var(--border); border-radius:6px; font-size:14px; flex:1 1 160px; }
+button { padding:9px 16px; border:0; border-radius:6px; background:var(--accent); color:#fff; font-size:14px; cursor:pointer; }
+button.secondary { background:#e8ecf4; color:var(--text); }
+button.danger { background:#d92d20; }
+button:hover { filter:brightness(0.95); }
+.toolbar { display:flex; justify-content:space-between; align-items:center; }
+.toolbar span { color:var(--muted); margin-right:8px; }
+table { width:100%; border-collapse:collapse; font-size:14px; }
+th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--border); vertical-align:top; }
+th { color:var(--muted); font-weight:600; }
+td.actions { white-space:nowrap; text-align:right; }
+td.actions button { padding:5px 10px; font-size:12px; margin-left:4px; }
+.status { white-space:nowrap; padding:2px 9px; border-radius:999px; font-size:12px; }
+.status.todo { background:#eef2ff; color:#3730a3; }
+.status.in_progress { background:#fff4e5; color:#9a5b00; }
+.status.done { background:#e6f6ec; color:#14703d; }
+.hint { color:var(--muted); font-size:13px; margin:4px 0; }
+.msg { min-height:20px; color:#b42318; font-size:14px; }
+.msg.ok { color:#14703d; }
+.hidden { display:none !important; }
+code { background:#eef1f7; padding:1px 5px; border-radius:4px; }
